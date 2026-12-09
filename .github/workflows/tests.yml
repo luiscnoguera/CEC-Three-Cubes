@@ -1,0 +1,84 @@
+name: Reproduce CEC-3C and publish paper
+on:
+  push:
+    paths:
+      - 'cec3c/**'
+      - 'tests/*.py'
+      - 'paper/*.tex'
+      - 'requirements-ibm.txt'
+      - '.github/workflows/tests.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cec3c-publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify exact arithmetic and quantum controls
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee tests/results.txt
+      - name: Generate OpenQASM and JSON controls
+        run: |
+          mkdir -p examples
+          python -m cec3c 3 2 --pair 2 1 --export-qasm examples/positive
+          python -m cec3c 6 2 --pair 2 1 --export-qasm examples/negative
+          python -m cec3c 3 2 --locate > examples/positive_search.json
+          python -m cec3c 4 2 > examples/mod9_obstruction.json
+          python -m cec3c 114 10 > examples/114_B10.json
+      - name: Compile proof manuscript
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texlive-latex-extra lmodern
+          cd paper
+          pdflatex -interaction=nonstopmode -halt-on-error CEC_3C.tex
+          pdflatex -interaction=nonstopmode -halt-on-error CEC_3C.tex
+      - name: Generate and verify SHA-256 manifest
+        run: |
+          find . -type f ! -path './.git/*' ! -path '*/__pycache__/*' ! -name '*.aux' ! -name '*.log' ! -name '*.out' ! -name 'SHA256SUMS.txt' ! -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CEC-3C-verified
+          path: |
+            README.md
+            PUBLISH.md
+            requirements-ibm.txt
+            cec3c/*.py
+            tests/*.py
+            tests/results.txt
+            examples/
+            paper/CEC_3C.tex
+            paper/CEC_3C.pdf
+            SHA256SUMS.txt
+      - name: Publish generated outputs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper/CEC_3C.pdf examples tests/results.txt SHA256SUMS.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish compiled paper, verified circuits and checksums"
+            git push origin HEAD:main
+          fi
+  optional-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Optional IBM SDK local validation (no credentials, no jobs)
+        run: |
+          python -m pip install -r requirements-ibm.txt
+          python -m unittest discover -s tests -p 'test_ibm_adapter.py' -v
