@@ -1,0 +1,16 @@
+{
+  "k": 3,
+  "B": 2,
+  "range": [
+    0,
+    45
+  ],
+  "decision": 1,
+  "model": "exact ideal simulation",
+  "witness": [
+    1,
+    1,
+    1
+  ],
+  "bisection_queries": 5
+}

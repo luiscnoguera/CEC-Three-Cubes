@@ -1,0 +1,11 @@
+{
+  "k": 114,
+  "B": 10,
+  "range": [
+    0,
+    861
+  ],
+  "decision": 0,
+  "model": "exact ideal simulation",
+  "witness": null
+}

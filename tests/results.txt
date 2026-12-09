@@ -6,7 +6,7 @@ test_mocked_runtime (test_ibm_adapter.AdapterTests.test_mocked_runtime) ... ok
 test_optional_qiskit (test_ibm_adapter.AdapterTests.test_optional_qiskit) ... skipped 'Qiskit not installed in local environment'
 
 ----------------------------------------------------------------------
-Ran 6 tests in 1.584s
+Ran 6 tests in 2.031s
 
 OK (skipped=1)
 256 ANF basis cases and 5 exact Grover promise cases passed.
