@@ -1,0 +1,81 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\title{\textbf{Quantum Existential Compaction for Three Cubes}\\[3pt]\large A bounded exact ideal decision family of nine-qubit segments}
+\author{CEC research project -- Luis C. Noguera\\\small AI-assisted research draft; independent review invited}
+\date{8 December 2026 -- CEC-3C v1.0}
+\begin{document}\maketitle
+\begin{abstract}
+We give an explicit finite-domain existential decision construction for signed integer solutions of $x^3+y^3+z^3=k$. The standard two-variable reduction is combined with four-candidate root-localized blocks and a segmented Chinese remainder predicate. Binary features of individual modular power residues yield at most three injective anchor bits; these enforce a common candidate across independently evaluated segments. Each segment needs at most nine circuit qubits and 125 X/H/Z/CNOT/Toffoli gates before hardware transpilation, and exactly one Grover iteration gives a deterministic ideal output. A finite classical controller and optional bisection recover a verified witness only after a positive decision. Exhaustive small-domain comparisons, exact integer-amplitude simulations, and a mocked IBM adapter are supplied. This is not an unbounded decision theorem, quantum advantage, or hardware validation.
+\end{abstract}
+\section{Scope and complete algebraic domain}
+For $k\in\mathbb Z$ and $B\in\mathbb Z_{\ge0}$ let $E(k,B)=1$ iff there are signed integers $x,y,z\in[-B,B]$ with $x^3+y^3+z^3=k$. We also allow a contiguous interval of pair indices. Cubes modulo 9 belong to $\{0,1,-1\}$, so $k\equiv4,5\pmod9$ is an unconditional obstruction. Also $|k|>3B^3$ excludes the bounded domain. Neither condition is assumed sufficient for existence. The classical reduction below is a form of the reduction used by Booker and Sutherland~\cite{booker,bs}.
+
+Put $d=x+y$, $h=|x-y|$. Interchanging $x,y$ if needed, we may take $h\ge0$. Expansion gives
+\begin{equation}d(d^2+3h^2)=4(k-z^3).\label{eq:cube}\end{equation}
+Conversely, if $d,h$ have the same parity and $h\ge0$, then $x=(d+h)/2$, $y=(d-h)/2$ are integers and~\eqref{eq:cube} implies the original equation. Moreover $\max(|d+h|,|d-h|)=|d|+h$, so the exact box constraint is $|d|+h\le2B$, together with $|z|\le B$. If $d=0$, then $x=-y$; existence at this pair is precisely $z^3=k$, with canonical witness $(0,0,z)$. For nonzero $d$, define
+\[T=4(k-z^3)-d^3,\qquad R=T/(3d),\qquad H=2B-|d|.\]
+Existence at $(d,z)$ is exactly the existence of $h\in\mathbb Z_{\ge0}$ with $h^2=R$, $h\equiv d\pmod2$, $h\le H$. This is an equivalence, including negative $d$, zero bases and all signs. It immediately yields an independent classical exact verifier by division, integer square root, and parity.
+
+Index the pair domain by
+\[i=(d+2B)(2B+1)+(z+B),\quad 0\le i<N=(4B+1)(2B+1).\]
+Euclidean division by $2B+1$ recovers $(d,z)$ uniquely; every pair is covered. This is a reduction from $(2B+1)^3$ triples to $N$ pairs, not a bound on unbounded solutions.
+\section{Four-candidate block without a final answer table}
+If $d\ne0$ and $R<0$, reject. Otherwise compute $s=\lfloor\sqrt{\lfloor R\rfloor}\rfloor$. The identity $s=\lfloor\sqrt R\rfloor$ follows because the square of an integer is integral: $m^2\le R$ iff $m^2\le\lfloor R\rfloor$. Let $p=d\bmod2\in\{0,1\}$. If $s<p$ or $s>H$, no admissible integer root exists. In the remaining case put
+\[h_0=p+8\left\lfloor\frac{\lfloor(s-p)/2\rfloor}{4}\right\rfloor,
+\qquad h_j=h_0+2j,\quad j=0,1,2,3.\]
+Any admissible root must equal $s$, and then it is among the four $h_j$. The block may include values greater than $H$; we explicitly require eligibility $h_j\le H$. Distinct nonnegative $h_j$ have distinct squares. No exact-square or divisibility test is used to decide the prepared block classically; such a test would in fact be cheaper than the quantum verification, so we do not claim a quantum computational advantage. This preprocessing supplies arithmetic data, not a table of final equality answers.
+\section{CRT and injective anchor construction}
+For a prepared block define $A_j=3d h_j^2$ and $W=|3d|h_3^2+|T|$. Choose successive distinct primes until their product $M>W$. Each $|A_j-T|\le W$, so $A_j=T$ iff $A_j\equiv T\pmod q$ for every selected prime $q$. For each modulus, represent canonical residues in $\lceil\log_2 q\rceil$ bits, using the same width for target and candidate. For every bit coordinate $f$ denote the candidate bits by $b_f(j)$ and the target by $t_f$. A separate eligibility bit tests $h_j\le H$ with target one.
+
+\begin{lemma}[Injective anchors]
+There are at most three residue-bit coordinates whose joint values distinguish all four indices, independently of the target bits.
+\end{lemma}
+\begin{proof}
+The four complete residue-bit words are distinct: if two agreed, CRT would give $M\mid(A_j-A_l)$, but $0<|A_j-A_l|\le |3d|h_3^2<M$. Starting with one equivalence class, if two indices are still indistinguishable, choose a coordinate that splits a class. Each step increases the number of classes by at least one, and after at most three steps there are four singleton classes. The generator makes this choice solely using the candidate-side residue words, not their simultaneous agreement with the target.
+\end{proof}
+Let $S$ be these anchors. For each non-anchor residue bit $f$ construct one segment testing all anchor equalities and the equality of $f$. Also construct a segment for the anchors and eligibility. Each segment marks at most one index, since the anchor pattern is injective. The same target anchor pattern is used throughout. Thus, if all segments have a marked index, their marked indices must be identical; the unique common index satisfies all CRT bits and eligibility. Conversely an admissible equality marks that index in every segment. Hence
+\begin{equation}E(d,z)=\bigwedge_{f\notin S\ \text{or eligibility}} E_f.\label{eq:and}\end{equation}
+This is an exact intersection equivalence, not the generally invalid assertion that independent local existence checks imply a common global solution. It also applies when the target anchor pattern is absent: every segment then has no mark. The number of segments is finite and at most $1+\sum_q\lceil\log_2 q\rceil$.
+\section{Reversible quantum segment and width proof}
+Allocate two index qubits, four local equality flags, two shared clean work qubits and one output flag (nine in total). Each local equality bit is a Boolean function of two index bits $u,v$. For its four values $a,b,c,d'$ in index order $0,1,2,3$, its algebraic normal form over $\mathbb F_2$ is
+\[a\oplus(a\oplus b)u\oplus(a\oplus c)v\oplus(a\oplus b\oplus c\oplus d')uv.\]
+This follows by substituting all four inputs. Into a clean flag it takes at most four gates: X, two CNOTs and Toffoli. These values describe one local residue-bit equality, not the complete Diophantine predicate. At most four flags are computed. Toggle the output controlled by all flags. A four-controlled X uses five Toffolis with two clean work qubits: compute the first pair AND, extend it by a third flag, toggle the target controlled by that result and the fourth flag, reverse the two ANDs. Fewer controls require no more gates. Reverse all local flag computations. The oracle therefore implements
+\[U_f|j,b,0\rangle=|j,b\oplus f(j),0\rangle\]
+with at most $2(4)(4)+5=37$ gates, restoring every auxiliary qubit.
+
+Prepare $|s\rangle=\tfrac12\sum_{j=0}^3|j\rangle$ with two Hadamards. Apply $U_f$, Z on the output, then $U_f$, producing a clean phase oracle. If no index is marked, $|s\rangle$ is unchanged. If one is marked, the four amplitudes become $-1/2,1/2,1/2,1/2$ in the appropriate order. Their mean is $1/4$, so reflection about $|s\rangle$ makes the marked amplitude one and all other amplitudes zero. The generator implements that reflection up to a global phase, using eleven H/X/CX gates. Apply $U_f$ once more and measure the output alone. Thus the ideal outcome is exactly the segment existential bit. The pre-transpilation gate bound is $2+3(37)+1+11=125$ plus one measurement. No approximate rotations are required. Optional fanout uses additional clean qubits but is not included in this bound.
+
+\begin{theorem}[Bounded exact existential decision]
+For every integer $k$ and nonnegative integer $B$, a finite, effectively generated family of at-most-nine-qubit circuits with a classical controller decides $E(k,B)$ exactly in the ideal gate model. The same holds for any subinterval of pair indices.
+\end{theorem}
+\begin{proof}
+The pair indexing covers all triples up to exchanging $x,y$; degenerate cases are exact classical decisions. Every remaining pair has either been safely rejected or assigned a four-candidate block containing every admissible root. The CRT/anchor lemma, equation~\eqref{eq:and}, and exact segment circuit show that its AND of segment bits equals the true pair bit. The controller ORs pair bits over the requested interval. All loops are finite; no final solution indicator is compiled as a classical lookup. A completed ideal zero excludes the entire requested interval, and every ideal positive implies a valid triple. An execution limit or unresolved query yields an inconclusive result, not a certified zero.
+\end{proof}
+\section{Bisection and complexity}
+Given a true positive on an interval of $N'>0$ pair indices, query existence in its left half. A true positive retains that half; a true negative retains the other. Induction preserves existence and halves the retained size (rounding upward). After at most $\lceil\log_2N'\rceil$ additional decisions, a singleton pair remains. Recover its root classically and check the original signed cube equality and bounds with exact integers. The theorem assumes reliable interval decisions; a noisy false negative may discard a true witness. An unverified positive is not accepted as a recovered solution.
+
+These are logarithmically many interval \emph{decisions}, not logarithmic total runtime. Our implemented interval oracle scans pair indices. The initial search can require $N$ pair tests, and subsequent bisection at most $N-1$ pair tests in total: at each step the tested left half is no larger than the discarded half. For $B\ge1$ the prepared blocks satisfy $W\le C=6B(2B+6)^2+4|k|+12B^3$. The last prime in the prefix is at most $W+1$ (a prime factor of the previous product plus one is a new prime). Hence $M\le W(W+1)$, and $\sum_q\lceil\log_2q\rceil\le2\log_2 M$. Thus the number of segments per prepared pair is $O(\log(C+1))$, but there remain $\Theta(B^2)$ pair indices in the worst-case domain scan. This is not a proof of an efficient quantum algorithm in the bit length of $B$. The classical exact square test is a more direct verifier. The published Booker--Sutherland algorithm uses additional arithmetic-progressions and sieves not implemented here.
+\section{Readout noise and physical experiment}
+For each segment, the ideal output is deterministic. With $n$ independent executions and at most $p<1/2$ probability of a flip relative to the ideal bit, strict majority errs or ties with probability at most
+\[\sum_{j=\lceil n/2\rceil}^{n}{n\choose j}p^j(1-p)^{n-j}.\]
+For independent unequal error probabilities bounded by $p$, couple each Bernoulli error to a Bernoulli($p$) variable. A union bound over all executed segment decisions bounds the probability that any one is wrong or tied; independence across segments is not required if the per-segment assumptions hold conditional on previous outcomes. A 97/3 split is an observed agreement, not proof of a calibrated error rate. Ties and optional low-agreement outcomes are inconclusive. More generally, a decisive zero in the AND can exclude a pair even if another segment is inconclusive; an OR is positive if one pair is positive and is zero only after complete decisive exclusion.
+
+Fresh shots retain the nine-qubit circuit width. Alternatively 99 extra clean qubits can receive CNOT copies of the final computational-basis flag for 100 simultaneous outputs, using 108 nominal qubits. This spatial redundancy cannot protect against a shared erroneous source flag or correlated errors. Readout repetition does not establish fault-tolerant quantum computation. Hardware-native depth, routing, calibration, and noise must be measured; no hardware execution is claimed. The IBM adapter follows the current Sampler quickstart~\cite{ibm} with explicit job caps and no embedded credentials.
+\section{Reproducibility and observed results}
+\begin{center}\begin{tabular}{lr}\toprule Test & Count/result\\\midrule Exhaustive pair/index comparisons & 76,659\\Local Boolean basis tests & 256\\Prepared blocks & 251\\Exact segment simulations & 5,211\\Reversible oracle inputs & 41,688\\Small finite searches & 60\\Maximum observed gates per segment & 113\\Maximum observed CX equivalents before routing & 271\\Maximum observed segments per block & 197\\\bottomrule\end{tabular}\end{center}
+The tests compare against direct triple enumeration and exact square-root arithmetic, verify every index/target basis input of each tested segment oracle, and use integer amplitudes divided by powers of $\sqrt2$ for exact interference checks. Known representations of 33, 42 and 3 provide large signed controls, not new discoveries. The $k=114$, $B=10$ example returns a bounded zero only. The mocked IBM service integration passed. The actual SDK was unavailable in the local environment, so the optional independent Qiskit parsing/Statevector check was skipped. The supplied CI workflow can run it when dependencies are available. No real API or hardware run was made.
+
+The archive includes source, exact tests, QASM controls, and this manuscript. All arithmetic proofs are ordinary mathematical arguments, not machine-checked proof-assistant certificates. Independent review is invited. The separate repository is \url{https://github.com/luiscnoguera/CEC-Three-Cubes}. No novelty claim is made.
+\begin{thebibliography}{9}\small
+\bibitem{booker} A. R. Booker, \emph{Cracking the problem with 33}, \url{https://arxiv.org/abs/1903.04284}.
+\bibitem{bs} A. R. Booker and A. V. Sutherland, \emph{On a question of Mordell}, \url{https://arxiv.org/abs/2007.01209}.
+\bibitem{ibm} IBM Quantum, \emph{Sampler quickstart}, \url{https://quantum.cloud.ibm.com/docs/en/ibm-quantum-compute/get-started-with-sampler}.
+\bibitem{grover} L. K. Grover, \emph{A fast quantum mechanical algorithm for database search}, \url{https://arxiv.org/abs/quant-ph/9605043}.
+\end{thebibliography}
+\end{document}
